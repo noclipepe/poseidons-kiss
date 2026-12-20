@@ -32,7 +32,7 @@ if __name__=='__main__':
  val=evaluate([pop[ref],pop[best]],test)
  np.savez('study.npz',pop=pop,fit=a,val=val,best=best,ref=ref)
  print('test',loss(val),(val[:,:,1]>=3).sum(1),np.mean(val[:,:,0],1),flush=True)
- with open('runs.csv','w') as f:
+ with open('runs.csv','w',newline='') as f:
   w=csv.writer(f);w.writerow(['stage','profile','offset_mm','radius_mm','peak_mm','markers_above_97mm'])
   for stage,ids,cases,values in [('fit',range(len(pop)),train,a),('validation',[ref,best],test,val)]:
    for idx,data in zip(ids,values):
