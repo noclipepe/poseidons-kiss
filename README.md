@@ -38,7 +38,7 @@ python3 -m pip install numpy
 python3 verify.py
 ```
 
-The verifier compares the CSV values with the archived NumPy arrays, checks that the trial inputs are paired, and prints the validation summary.
+The verifier compares the CSV results with the NumPy arrays, checks each profile's offsets and radii against the screening grid or the seeded validation inputs in `search.py`, and prints the validation summary.
 
 ### Run a fresh search
 

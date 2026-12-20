@@ -1,7 +1,8 @@
-"""Check paired trials and summarize either archived or newly computed data."""
+"""Check trial inputs and results for either archived or newly computed data."""
 from pathlib import Path
 import sys
 import numpy as np
+from search import train, test
 from shapes import names
 
 root = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).parent / "data"
@@ -14,12 +15,20 @@ with np.load(root / "study.npz", allow_pickle=False) as data:
     winners = [medians[:6].argmin(), 6 + medians[6:].argmin()]
     np.testing.assert_array_equal(winners, [data["ref"].item(), data["best"].item()])
 
-for stage, ids, results, count in [("fit", range(54), fit, 12), ("validation", winners, val, 120)]:
+np.testing.assert_array_equal(np.unique(rows["stage"]), ["fit", "validation"])
+for stage, ids, results, cases in [
+    ("fit", range(54), fit, train),
+    ("validation", winners, val, test),
+]:
     trials = rows[rows["stage"] == stage]
-    np.testing.assert_array_equal(trials["profile"], np.repeat(ids, count))
-    for field in ("radius_mm", "offset_mm"):
-        paired = trials[field].reshape(len(ids), count)
+    np.testing.assert_array_equal(trials["profile"], np.repeat(ids, len(cases)))
+    for field, expected in zip(("offset_mm", "radius_mm"), np.asarray(cases).T):
+        paired = trials[field].reshape(len(ids), len(cases))
         np.testing.assert_array_equal(paired, np.broadcast_to(paired[0], paired.shape))
+        # Allow roundoff when regenerating seeded inputs, but keep pairing exact.
+        np.testing.assert_allclose(
+            paired[0], expected, rtol=0, atol=1e-12, err_msg=f"Unexpected {stage} {field}"
+        )
     for col, field in enumerate(("peak_mm", "markers_above_97mm")):
         np.testing.assert_array_equal(trials[field], results[:, :, col].ravel())
 
